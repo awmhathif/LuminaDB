@@ -323,7 +323,10 @@ begin
   if Exec(Exe, '--quit', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) then
     Result := Code = 0
   else
+  begin
+    Result := False;
     Log('Could not run LuminaDB --quit: ' + SysErrorMessage(Code));
+  end;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

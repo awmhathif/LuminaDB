@@ -421,7 +421,7 @@ namespace LuminaDB.Core
 
         // ------------------------------------------------------------------ stop
 
-        public async Task StopAsync(CancellationToken ct = default)
+        public async Task StopAsync(CancellationToken ct = default, bool allowForce = true)
         {
             await _lock.WaitAsync(ct).ConfigureAwait(false);
             try
@@ -455,6 +455,8 @@ namespace LuminaDB.Core
 
                 if (!sent || !await proc.WaitForExitAsync(_options.StopTimeout).ConfigureAwait(false))
                 {
+                    if (!allowForce)
+                        throw new IOException("MariaDB did not shut down cleanly. Setup was not opened. Stop the server and try again.");
                     proc.Log("--- clean shutdown not possible, stopping the server process (InnoDB will recover on next start)");
                     proc.Kill();
                 }
@@ -463,6 +465,15 @@ namespace LuminaDB.Core
                 proc.Dispose();
                 MySqlConnection.ClearAllPools();
                 SetState(ServerState.Stopped);
+            }
+            catch when (!allowForce)
+            {
+                if (_state == ServerState.Stopping)
+                {
+                    _stopRequested = false;
+                    SetState(ServerState.Running); // Normal exit events or a retry will settle a late shutdown.
+                }
+                throw;
             }
             finally { _lock.Release(); }
         }

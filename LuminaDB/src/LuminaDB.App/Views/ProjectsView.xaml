@@ -1,6 +1,6 @@
 <UserControl x:Class="LuminaDB.App.Views.ProjectsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lm="clr-namespace:LuminaDB.App.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:LuminaDB.App.Controls"
              xmlns:vm="clr-namespace:LuminaDB.App.ViewModels"
              xmlns:web="clr-namespace:LuminaDB.Core.Web;assembly=LuminaDB.Core"
@@ -73,6 +73,7 @@
                         AutomationProperties.Name="Start or stop the web server"/>
 
                 <WrapPanel Margin="0,0,0,10">
+                    <Button Style="{StaticResource ToolButton}" Command="{Binding DataContext.NearbyShareCommand, RelativeSource={RelativeSource AncestorType=Window}}" Content="Nearby Share" Margin="0,0,8,6"/>
                     <Button Style="{StaticResource ToolPrimary}" Command="{Binding NewProjectCommand}" Margin="0,0,8,6" AutomationProperties.Name="New project">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource Icon}" Data="{StaticResource IconPlus}" Width="10" Height="10" Margin="0,0,7,0"/>
@@ -112,7 +113,7 @@
             </Border>
 
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                <ItemsControl ItemsSource="{Binding Projects}" Focusable="False" AutomationProperties.Name="Projects">
+                <ItemsControl lm:LedgerMenu.Kind="project" ItemsSource="{Binding Projects}" Focusable="False" AutomationProperties.Name="Projects">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:ProjectItem}">
                             <Button Style="{StaticResource IndexButton}" Command="{Binding DataContext.SelectProjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -269,7 +270,7 @@
                         </StackPanel>
                     </DockPanel>
                     <Grid>
-                        <TextBox x:Name="LogBox" Style="{StaticResource ConsoleBox}" Text="{Binding LogText, Mode=OneWay}" AutomationProperties.Name="Log"/>
+                        <TextBox lm:LedgerMenu.Kind="project-log" x:Name="LogBox" Style="{StaticResource ConsoleBox}" Text="{Binding LogText, Mode=OneWay}" AutomationProperties.Name="Log"/>
                         <TextBlock Style="{StaticResource Note}" Text="{Binding LogEmptyText}" Margin="14,10" IsHitTestVisible="False" TextWrapping="Wrap"
                                    Visibility="{Binding LogIsEmpty, Converter={StaticResource Vis}}"/>
                     </Grid>
@@ -353,13 +354,13 @@
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock Style="{StaticResource Body}" FontSize="12.5" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"
                                    Text="A snapshot keeps the code and the database together, so you can go back to the version that worked. Restoring saves the current state first."/>
-                        <DockPanel Margin="0,10,0,0" MaxWidth="640" HorizontalAlignment="Left">
+                        <DockPanel Margin="0,10,0,0" MaxWidth="680" HorizontalAlignment="Stretch">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <Button Style="{StaticResource ToolPrimary}" Command="{Binding TakeSnapshotCommand}" Content="Take snapshot" Margin="8,0,8,0"/>
                                 <Button Style="{StaticResource ToolButton}" Command="{Binding OpenSnapshotsFolderCommand}" Content="Folder" Margin="0"/>
                             </StackPanel>
                             <Grid>
-                                <TextBox x:Name="NoteBox" Text="{Binding SnapshotNote, UpdateSourceTrigger=PropertyChanged}" MaxLength="120" Width="320" AutomationProperties.Name="Snapshot note"/>
+                                <TextBox x:Name="NoteBox" Text="{Binding SnapshotNote, UpdateSourceTrigger=PropertyChanged}" MaxLength="120" MinWidth="160" AutomationProperties.Name="Snapshot note"/>
                                 <TextBlock Text="note, e.g. before adding login" Style="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Ink3}" Margin="9,0,0,0"
                                            VerticalAlignment="Center" IsHitTestVisible="False"
                                            Visibility="{Binding Text.IsEmpty, ElementName=NoteBox, Converter={StaticResource Vis}}"/>
@@ -369,7 +370,7 @@
                     <Grid>
                         <TextBlock Style="{StaticResource Note}" Text="No snapshots yet." Visibility="{Binding HasSnapshots, Converter={StaticResource NotVis}}"/>
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                            <ItemsControl ItemsSource="{Binding Snapshots}" Focusable="False" Width="760" HorizontalAlignment="Left">
+                            <ItemsControl lm:LedgerMenu.Kind="project-snapshot" ItemsSource="{Binding Snapshots}" Focusable="False" MaxWidth="920" HorizontalAlignment="Stretch">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:SnapshotRow}">
                                         <Border BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Padding="4,8">

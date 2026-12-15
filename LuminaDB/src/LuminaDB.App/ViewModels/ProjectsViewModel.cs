@@ -611,6 +611,16 @@ namespace LuminaDB.App.ViewModels
             LogAppended?.Invoke();
         }
 
+        internal async Task ConfirmClearLogFromMenuAsync()
+        {
+            var project = Selected;
+            var path = CurrentLogPath;
+            if (project == null || string.IsNullOrEmpty(path)) return;
+            var choice = await _main.AskAsync(new ChoiceSlip("CLEAR LOG", "Clear this log?",
+                "This removes the entries in " + Path.GetFileName(path) + ".", true, "Clear log", "Keep log", null));
+            if (choice == SlipChoice.Primary && Selected == project && CurrentLogPath == path) ClearLog();
+        }
+
         private void ClearLog()
         {
             try { LogTail.Clear(CurrentLogPath); } catch (IOException ex) { _main.Toast("Couldn't clear it: " + ex.Message); return; }

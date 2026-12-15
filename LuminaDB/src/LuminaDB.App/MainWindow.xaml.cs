@@ -473,6 +473,7 @@ namespace LuminaDB.App
         {
             if (_readyToClose) return;
             SavePlace();
+            Vm?.EndNearby();
             var app = Application.Current as App;
             if (app != null && !app.Quitting && app.CanHide && !Vm.AppSettings.QuitOnClose)
             {

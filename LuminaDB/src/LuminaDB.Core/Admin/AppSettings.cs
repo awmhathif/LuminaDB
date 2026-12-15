@@ -31,6 +31,10 @@ namespace LuminaDB.Core.Admin
         [DataMember] public bool HideTips { get; set; }
         /// <summary>Settings › Dark theme: charcoal paper and light ink. Read once at start.</summary>
         [DataMember] public bool DarkTheme { get; set; }
+        [DataMember] public bool OnboardingSeen { get; set; }
+        [DataMember] public bool DisableUpdateCheck { get; set; }
+        [DataMember] public string SkippedVersion { get; set; }
+        [DataMember] public DateTime? LastUpdateAttemptUtc { get; set; }
         /// <summary>Where each page's tips have got to (page key → index), so "Next tip" carries on after a restart.</summary>
         [DataMember] public Dictionary<string, int> TipPlace { get; set; }
 
@@ -252,3 +256,4 @@ namespace LuminaDB.Core.Admin
         }
     }
 }
+

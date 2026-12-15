@@ -351,4 +351,38 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!-- ============================================================ vertical splitter (resizable side panes) -->
+    <Style x:Key="LedgerVSplitter" TargetType="GridSplitter">
+        <Setter Property="Width" Value="12"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
+        <Setter Property="ResizeDirection" Value="Columns"/>
+        <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
+        <Setter Property="ShowsPreview" Value="False"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Cursor" Value="SizeWE"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="GridSplitter">
+                    <Grid Background="Transparent">
+                        <Border x:Name="line" Width="1" Background="{DynamicResource Rule}" HorizontalAlignment="Center"/>
+                        <Border x:Name="grip" Width="3" Height="36" CornerRadius="1.5" Background="{DynamicResource RuleStrong}"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="line" Property="Background" Value="{DynamicResource Ink3}"/>
+                            <Setter TargetName="grip" Property="Background" Value="{DynamicResource Ink}"/>
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="line" Property="Background" Value="{DynamicResource Blue}"/>
+                            <Setter TargetName="grip" Property="Background" Value="{DynamicResource Blue}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

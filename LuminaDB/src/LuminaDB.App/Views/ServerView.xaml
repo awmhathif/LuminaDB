@@ -1,6 +1,6 @@
 <UserControl x:Class="LuminaDB.App.Views.ServerView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lm="clr-namespace:LuminaDB.App.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:LuminaDB.App.Controls"
              xmlns:vm="clr-namespace:LuminaDB.App.ViewModels"
              xmlns:core="clr-namespace:LuminaDB.Core.Admin;assembly=LuminaDB.Core">
@@ -85,8 +85,8 @@
                 <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Ink}" BorderThickness="0,0,0,2">
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="60"/><ColumnDefinition Width="130"/><ColumnDefinition Width="110"/><ColumnDefinition Width="120"/>
-                            <ColumnDefinition Width="80"/><ColumnDefinition Width="70"/><ColumnDefinition Width="*"/><ColumnDefinition Width="190"/>
+                            <ColumnDefinition Width="50"/><ColumnDefinition Width="108"/><ColumnDefinition Width="96"/><ColumnDefinition Width="104"/>
+                            <ColumnDefinition Width="72"/><ColumnDefinition Width="56"/><ColumnDefinition Width="*"/><ColumnDefinition Width="174"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Style="{StaticResource Th}" Text="ID"/>
                         <TextBlock Grid.Column="1" Style="{StaticResource Th}" Text="USER"/>
@@ -98,14 +98,14 @@
                     </Grid>
                 </Border>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                    <ItemsControl ItemsSource="{Binding Connections}" Focusable="False">
+                    <ItemsControl lm:LedgerMenu.Kind="server-connection" ItemsSource="{Binding Connections}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type core:ServerConnection}">
                                 <Border BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Padding="0,5">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="60"/><ColumnDefinition Width="130"/><ColumnDefinition Width="110"/><ColumnDefinition Width="120"/>
-                                            <ColumnDefinition Width="80"/><ColumnDefinition Width="70"/><ColumnDefinition Width="*"/><ColumnDefinition Width="190"/>
+                                            <ColumnDefinition Width="50"/><ColumnDefinition Width="108"/><ColumnDefinition Width="96"/><ColumnDefinition Width="104"/>
+                                            <ColumnDefinition Width="72"/><ColumnDefinition Width="56"/><ColumnDefinition Width="*"/><ColumnDefinition Width="174"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Style="{StaticResource Cell}" Text="{Binding Id}" Foreground="{DynamicResource Ink3}"/>
                                         <TextBlock Grid.Column="1" Style="{StaticResource Cell}" Text="{Binding User}" Foreground="{DynamicResource Ink}"/>
@@ -145,7 +145,7 @@
                     <TextBox DockPanel.Dock="Top" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}" FontFamily="{StaticResource FontMono}"
                              AutomationProperties.Name="Search variables" ToolTip="Search names and explanations, e.g. packet, log, timeout"/>
                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Mono}" FontSize="11" Foreground="{DynamicResource Ink3}" Text="{Binding VariablesNote}" Margin="0,4,0,6" TextWrapping="Wrap"/>
-                    <ListBox ItemsSource="{Binding Variables}" SelectedItem="{Binding SelectedVariable}" BorderBrush="{DynamicResource Rule}" BorderThickness="1"
+                    <ListBox lm:LedgerMenu.Kind="server-variable" ItemsSource="{Binding Variables}" SelectedItem="{Binding SelectedVariable}" BorderBrush="{DynamicResource Rule}" BorderThickness="1"
                              Background="{DynamicResource Paper3}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
                              AutomationProperties.Name="Variables">
                         <ListBox.ItemTemplate>
@@ -200,7 +200,7 @@
                     <CheckBox Style="{StaticResource LedgerSwitch}" IsChecked="{Binding GeneralLog}" Margin="0,0,0,6" Content="General log (every query)" AutomationProperties.Name="General log"/>
                 </WrapPanel>
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Mono}" FontSize="11" Foreground="{DynamicResource Ink3}" Text="{Binding LogNote}" TextWrapping="Wrap" Margin="0,0,0,6"/>
-                <TextBox Style="{StaticResource Script}" Text="{Binding LogText, Mode=OneWay}" TextWrapping="NoWrap" c:ScrollToEnd.IsEnabled="True"
+                <TextBox lm:LedgerMenu.Kind="server-log" Style="{StaticResource Script}" Text="{Binding LogText, Mode=OneWay}" TextWrapping="NoWrap" c:ScrollToEnd.IsEnabled="True"
                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Log"/>
             </DockPanel>
 
@@ -227,7 +227,7 @@
                         </TextBox.InputBindings>
                     </TextBox>
                 </DockPanel>
-                <TextBox Style="{StaticResource Script}" Text="{Binding ConsoleText, Mode=OneWay}" TextWrapping="NoWrap" c:ScrollToEnd.IsEnabled="True" FontSize="12"
+                <TextBox lm:LedgerMenu.Kind="server-console" Style="{StaticResource Script}" Text="{Binding ConsoleText, Mode=OneWay}" TextWrapping="NoWrap" c:ScrollToEnd.IsEnabled="True" FontSize="12"
                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Console output"/>
             </DockPanel>
         </Grid>

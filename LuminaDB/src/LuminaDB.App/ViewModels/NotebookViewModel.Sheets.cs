@@ -51,7 +51,10 @@ namespace LuminaDB.App.ViewModels
         /// <summary>Changed since it was last saved to its file (only for file sheets).</summary>
         public bool IsDirty { get => _dirty; set { if (Set(ref _dirty, value)) OnPropertyChanged(nameof(Tip)); } }
 
-        public string Title => _filePath != null ? Path.GetFileName(_filePath) : "Sheet " + Number.ToString(CultureInfo.InvariantCulture);
+        private string _label;
+        public string Label { get => _label; set { if (Set(ref _label, value)) OnPropertyChanged(nameof(Title)); } }
+        public string Title => !string.IsNullOrEmpty(Label) ? Label :
+            _filePath != null ? Path.GetFileName(_filePath) : "Sheet " + Number.ToString(CultureInfo.InvariantCulture);
         public string Tip => _filePath == null
             ? "Kept by LuminaDB between runs. Save as (Ctrl+S) keeps it as a .sql file of your own."
             : _filePath + (_dirty ? "\nChanged since it was saved: Ctrl+S saves it." : "");
@@ -66,6 +69,7 @@ namespace LuminaDB.App.ViewModels
     {
         [DataMember] public string Id { get; set; }
         [DataMember] public string Draft { get; set; }
+        [DataMember(EmitDefaultValue = false)] public string Label { get; set; }
         [DataMember] public int Number { get; set; }
         [DataMember] public string File { get; set; }
         [DataMember] public int Caret { get; set; }
@@ -121,6 +125,7 @@ namespace LuminaDB.App.ViewModels
                     if (text == null && st.File != null) { text = ReadText(st.File); dirty = false; }
                     var sheet = AddSheet(st.Id, st.Draft, st.Number, text ?? "", select: false);
                     sheet.FilePath = st.File;
+                    sheet.Label = st.Label;
                     sheet.IsDirty = st.File != null && dirty;
                     sheet.Caret = Math.Max(0, Math.Min(st.Caret, sheet.Document.TextLength));
                 }
@@ -164,6 +169,35 @@ namespace LuminaDB.App.ViewModels
         private void UpdateCanClose()
         {
             foreach (var s in Sheets) s.CanClose = Sheets.Count > 1;
+        }
+
+        internal async Task RenameSheetFromMenuAsync(NotebookSheet sheet)
+        {
+            if (!CanSwitchSheet || !Sheets.Contains(sheet)) return;
+            var name = await _main.AskTextAsync(new TextSlip("NOTEBOOK TAB", "Rename tab",
+                "This changes only the tab label. Your SQL file keeps its name.", "Rename", sheet.Title,
+                text => string.IsNullOrWhiteSpace(text) || text.Trim().Length > 60 ? "Enter a name from 1 to 60 characters." : null));
+            if (name == null || !Sheets.Contains(sheet)) return;
+            sheet.Label = name.Trim();
+            SaveSheetsState();
+        }
+
+        internal void DraftSqlFromMenu(string text)
+        {
+            if (!CanSwitchSheet) return;
+            NewSheet();
+            _sheet.Document.Text = text;
+            SaveNow();
+        }
+
+        internal void DuplicateSheetFromMenu(NotebookSheet source)
+        {
+            if (!CanSwitchSheet || !Sheets.Contains(source)) return;
+            int number = Sheets.Count == 0 ? 1 : Sheets.Max(x => x.Number) + 1;
+            string id = Guid.NewGuid().ToString("N").Substring(0, 8);
+            AddSheet(id, Path.Combine("notebook-sheets", "sheet-" + id + ".sql"), number, source.Document.Text, select: true);
+            _sheet.DraftStale = true;
+            SaveNow();
         }
 
         private void NewSheet()
@@ -371,7 +405,7 @@ namespace LuminaDB.App.ViewModels
                 LastFolder = _lastFolder,
                 Sheets = Sheets.Select(s => new NotebookSheetState
                 {
-                    Id = s.Id, Draft = s.DraftFile, Number = s.Number, File = s.FilePath, Dirty = s.IsDirty,
+                    Id = s.Id, Draft = s.DraftFile, Label = s.Label, Number = s.Number, File = s.FilePath, Dirty = s.IsDirty,
                     Caret = s == _sheet ? _caret : s.Caret,
                 }).ToList(),
             };

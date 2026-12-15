@@ -328,6 +328,15 @@ namespace LuminaDB.App.ViewModels
             }
         }
 
+        internal bool PreviewReceived(string file)
+        {
+            if (_busy) return false;
+            var ext = Path.GetExtension(file).ToLowerInvariant();
+            if (ext == ".sql") { Page = "sql"; LoadSql(file); return true; }
+            if (ext == ".csv" || ext == ".xlsx") { Page = "table"; LoadTableFile(file); return true; }
+            return false;
+        }
+
         private void ChooseSql()
         {
             var dlg = new Microsoft.Win32.OpenFileDialog

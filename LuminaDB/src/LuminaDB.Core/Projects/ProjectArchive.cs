@@ -286,10 +286,11 @@ namespace LuminaDB.Core.Projects
         /// &lt;db&gt;.sql, and a README with run instructions. Returns the zip path.
         /// </summary>
         public async Task<string> BuildSubmissionPackAsync(Project p, MariaDbService server, string studentId, bool includeVendor,
-            IProgress<string> progress = null, CancellationToken ct = default)
+            IProgress<string> progress = null, CancellationToken ct = default, string exportDirectory = null)
         {
-            Directory.CreateDirectory(_paths.Exports);
-            var target = Path.Combine(_paths.Exports, PackName(studentId, p.Name, DateTime.Now));
+            string destination = exportDirectory ?? _paths.Exports;
+            Directory.CreateDirectory(destination);
+            var target = Path.Combine(destination, PackName(studentId, p.Name, DateTime.Now));
             var work = Path.Combine(_paths.Temp, "pack-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(work);
             try

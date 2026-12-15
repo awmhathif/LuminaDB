@@ -1,6 +1,6 @@
 <UserControl x:Class="LuminaDB.App.Views.ImportView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lm="clr-namespace:LuminaDB.App.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:LuminaDB.App.Controls"
              xmlns:vm="clr-namespace:LuminaDB.App.ViewModels"
              AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver">
@@ -30,7 +30,7 @@
             <Setter Property="Padding" Value="18,14"/>
             <Setter Property="Margin" Value="0,0,0,16"/>
             <Setter Property="MaxWidth" Value="980"/>
-            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
         </Style>
 
         <DataTemplate x:Key="RewriteItem" DataType="{x:Type vm:RewriteLine}">
@@ -48,7 +48,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="ProblemItem" DataType="{x:Type vm:ProblemLine}">
-            <Border BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Padding="0,7" ToolTip="{Binding Server}">
+            <Border lm:LedgerMenu.Kind="import-problem" BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Padding="0,7" ToolTip="{Binding Server}">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Left" Width="86" Style="{StaticResource Mono}" FontSize="11" Foreground="{DynamicResource Red}" Text="{Binding LineText}" VerticalAlignment="Top" Margin="0,2,0,0"/>
                     <StackPanel>
@@ -66,6 +66,10 @@
             <TextBlock Style="{StaticResource H2}" Text="Bring work in, take it out."/>
             <TextBlock Style="{StaticResource Note}" Margin="0,-6,0,14" Text="{Binding EngineNote}" TextWrapping="Wrap" MaxWidth="860" HorizontalAlignment="Left"/>
 
+            <WrapPanel Margin="0,0,0,10">
+                <Button Style="{StaticResource ToolButton}" Command="{Binding DataContext.NearbyShareCommand, RelativeSource={RelativeSource AncestorType=Window}}" Content="Nearby Share" Margin="0,0,8,4"/>
+                <Button Style="{StaticResource ToolButton}" Command="{Binding DataContext.NearbyReceivedCommand, RelativeSource={RelativeSource AncestorType=Window}}" Content="Received folder" Margin="0,0,0,4"/>
+            </WrapPanel>
             <ItemsControl ItemsSource="{Binding Pages}" Focusable="False" Margin="0,0,0,18">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
@@ -82,7 +86,7 @@
                        Visibility="{Binding ServerStopped, Converter={StaticResource Vis}}"/>
 
             <!-- busy strip: progress and Stop -->
-            <Border Style="{StaticResource CardBox}" Width="980" Visibility="{Binding IsBusy, Converter={StaticResource Vis}}" BorderBrush="{DynamicResource Amber}">
+            <Border Style="{StaticResource CardBox}" Visibility="{Binding IsBusy, Converter={StaticResource Vis}}" BorderBrush="{DynamicResource Amber}">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Content="Stop" Command="{Binding CancelCommand}" Margin="14,0,0,0" AutomationProperties.Name="Stop the import"/>
                     <StackPanel>
@@ -246,6 +250,19 @@
 
                         <!-- columns -->
                         <TextBlock Style="{StaticResource Label}" Text="COLUMNS · UNTICK ONES YOU DON'T WANT"/>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="1.0*"/>
+                                <ColumnDefinition Width="1.2*"/>
+                                <ColumnDefinition Width="1.0*"/>
+                                <ColumnDefinition Width="1.2*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="1" Style="{StaticResource Mono}" FontSize="10.5" Foreground="{DynamicResource Ink3}" Text="FILE COLUMN" Margin="0,0,10,0"/>
+                            <TextBlock Grid.Column="2" Style="{StaticResource Mono}" FontSize="10.5" Foreground="{DynamicResource Ink3}" Text="TABLE COLUMN" Margin="0,0,10,0"/>
+                            <TextBlock Grid.Column="3" Style="{StaticResource Mono}" FontSize="10.5" Foreground="{DynamicResource Ink3}" Text="TYPE" Margin="0,0,10,0"/>
+                            <TextBlock Grid.Column="4" Style="{StaticResource Mono}" FontSize="10.5" Foreground="{DynamicResource Ink3}" Text="SAMPLE VALUES"/>
+                        </Grid>
                         <Border BorderBrush="{DynamicResource Ink}" BorderThickness="0,2,0,0" Margin="0,0,0,14">
                             <ItemsControl ItemsSource="{Binding Columns}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
@@ -253,11 +270,11 @@
                                         <Border BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Padding="0,5">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="32"/>
-                                                    <ColumnDefinition Width="190"/>
-                                                    <ColumnDefinition Width="200"/>
-                                                    <ColumnDefinition Width="170"/>
-                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="30"/>
+                                                    <ColumnDefinition Width="1.0*"/>
+                                                    <ColumnDefinition Width="1.2*"/>
+                                                    <ColumnDefinition Width="1.0*"/>
+                                                    <ColumnDefinition Width="1.2*"/>
                                                 </Grid.ColumnDefinitions>
                                                 <CheckBox Style="{StaticResource LedgerCheck}" IsChecked="{Binding Include}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Header}"/>
                                                 <TextBlock Grid.Column="1" Style="{StaticResource Mono}" FontSize="12" Text="{Binding Header}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" ToolTip="{Binding Header}"/>
@@ -342,7 +359,7 @@
                 <Border Style="{StaticResource CardBox}" BorderThickness="3,1,1,1" BorderBrush="{DynamicResource Green}" Visibility="{Binding HasExported, Converter={StaticResource Vis}}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource Label}" Text="WRITTEN"/>
-                        <ItemsControl ItemsSource="{Binding ExportedFiles}" Focusable="False">
+                        <ItemsControl lm:LedgerMenu.Kind="import-file" ItemsSource="{Binding ExportedFiles}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:ExportFileLine}">
                                     <DockPanel Margin="0,0,0,4">

@@ -1,6 +1,6 @@
 <UserControl x:Class="LuminaDB.App.Views.MailView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lm="clr-namespace:LuminaDB.App.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:LuminaDB.App.Controls"
              xmlns:vm="clr-namespace:LuminaDB.App.ViewModels">
     <UserControl.Resources>
@@ -22,8 +22,8 @@
 
     <Grid Margin="22,18,22,18">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="320"/>
-            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="2*" MinWidth="160" MaxWidth="320"/>
+            <ColumnDefinition Width="5*"/>
         </Grid.ColumnDefinitions>
 
         <!-- ======================================================== inbox -->
@@ -50,7 +50,7 @@
                 <TextBlock Style="{StaticResource Note}" TextWrapping="Wrap" Visibility="{Binding NoMessages, Converter={StaticResource Vis}}"
                            Text="Send one from PHP to try it: mail('you@example.com', 'Hello', 'It works');"/>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                    <ItemsControl ItemsSource="{Binding Messages}" Focusable="False" AutomationProperties.Name="Messages">
+                    <ItemsControl lm:LedgerMenu.Kind="mail-item" ItemsSource="{Binding Messages}" Focusable="False" AutomationProperties.Name="Messages">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:MailItem}">
                                 <Button Style="{StaticResource IndexButton}" Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -106,7 +106,7 @@
                     <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Mono}" FontSize="12" Text="{Binding WhenLine}"/>
                 </Grid>
                 <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:PageChip}">
                             <Button Style="{StaticResource PageChipButton}" Content="{Binding Label}" AutomationProperties.Name="{Binding Label}"
@@ -118,16 +118,30 @@
             </StackPanel>
 
             <Grid>
-                <!-- the WebBrowser is a native window: it is hidden whenever a slip covers the page (it would draw on top) -->
-                <Border x:Name="HtmlHost" BorderBrush="{DynamicResource Rule}" BorderThickness="1" Background="{DynamicResource Paper3}">
-                    <WebBrowser x:Name="Browser" AutomationProperties.Name="Message as sent"/>
-                </Border>
-                <TextBox Style="{StaticResource ConsoleBox}" Text="{Binding TextBody, Mode=OneWay}" TextWrapping="Wrap" FontFamily="{StaticResource FontBody}" FontSize="13.5"
-                         HorizontalScrollBarVisibility="Disabled" Visibility="{Binding IsText, Converter={StaticResource Vis}}" AutomationProperties.Name="Plain text"/>
-                <TextBox Style="{StaticResource ConsoleBox}" Text="{Binding Source, Mode=OneWay}" Visibility="{Binding IsSource, Converter={StaticResource Vis}}" AutomationProperties.Name="Source"/>
+                <DockPanel Visibility="{Binding ShowHtmlBody, Converter={StaticResource Vis}}">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Note}" Margin="0,0,0,7" TextWrapping="Wrap"
+                               Text="Formatted preview. Remote content is blocked; Source shows the original email."/>
+                    <Grid>
+                        <Border x:Name="HtmlSlot" BorderBrush="{DynamicResource Rule}" BorderThickness="1"
+                                Background="{DynamicResource Paper3}" Visibility="Hidden"/>
+                        <Border x:Name="HtmlLoading" Visibility="Collapsed" Background="{DynamicResource Paper3}"
+                                BorderBrush="{DynamicResource Rule}" BorderThickness="1" Padding="18">
+                            <TextBlock Style="{StaticResource Note}" VerticalAlignment="Top" Text="Preparing the formatted preview…"/>
+                        </Border>
+                        <DockPanel x:Name="HtmlFallback" Visibility="Collapsed">
+                            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Note}" TextWrapping="Wrap" Margin="0,0,0,7"
+                                       Text="Formatted preview unavailable. Showing plain text."/>
+                            <TextBox Style="{StaticResource ConsoleBox}" Text="{Binding TextBody, Mode=OneWay}" TextWrapping="Wrap"
+                                     HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Fallback plain text"/>
+                        </DockPanel>
+                    </Grid>
+                </DockPanel>
+                <TextBox lm:LedgerMenu.Kind="text" Style="{StaticResource ConsoleBox}" Text="{Binding TextBody, Mode=OneWay}" TextWrapping="Wrap" FontFamily="{StaticResource FontBody}" FontSize="13.5"
+                         HorizontalScrollBarVisibility="Disabled" Visibility="{Binding ShowPlainBody, Converter={StaticResource Vis}}" AutomationProperties.Name="Plain text"/>
+                <TextBox lm:LedgerMenu.Kind="text" Style="{StaticResource ConsoleBox}" Text="{Binding Source, Mode=OneWay}" Visibility="{Binding IsSource, Converter={StaticResource Vis}}" AutomationProperties.Name="Source"/>
                 <StackPanel Visibility="{Binding IsFiles, Converter={StaticResource Vis}}">
                     <TextBlock Style="{StaticResource Note}" Text="{Binding AttachmentsCaption}" Margin="0,0,0,8"/>
-                    <ItemsControl ItemsSource="{Binding Attachments}" Focusable="False" MaxWidth="640" HorizontalAlignment="Left">
+                    <ItemsControl lm:LedgerMenu.Kind="mail-file" ItemsSource="{Binding Attachments}" Focusable="False" MaxWidth="640" HorizontalAlignment="Left">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:AttachmentRow}">
                                 <Border BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Padding="4,7">

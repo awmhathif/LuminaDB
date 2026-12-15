@@ -76,8 +76,10 @@ namespace LuminaDB.App.ViewModels
             ReloadCommand = new AsyncCommand(ReloadAsync, () => Table != null && !_loading);
             NewRowCommand = new AsyncCommand(() => OpenFormAsync(null, false), () => CanEdit && _owner.CanAct);
             EditRowCommand = new AsyncCommand(p => OpenFormAsync(p as IDictionary<string, string> ?? SelectedKeys.FirstOrDefault(), false), p => CanEdit && _owner.CanAct && (p != null || SelectedKeys.Count > 0));
-            DuplicateRowCommand = new AsyncCommand(() => OpenFormAsync(SelectedKeys.FirstOrDefault(), true), () => CanEdit && _owner.CanAct && SelectedKeys.Count == 1);
-            DeleteRowsCommand = new AsyncCommand(DeleteAsync, () => CanEdit && _owner.CanAct && SelectedKeys.Count > 0);
+            DuplicateRowCommand = new AsyncCommand(p => OpenFormAsync(p as IDictionary<string, string> ?? SelectedKeys.FirstOrDefault(), true),
+                p => CanEdit && _owner.CanAct && (p is IDictionary<string, string> || SelectedKeys.Count == 1));
+            DeleteRowsCommand = new AsyncCommand(p => DeleteAsync(p as IReadOnlyList<IDictionary<string, string>>),
+                p => CanEdit && _owner.CanAct && ((p as IReadOnlyList<IDictionary<string, string>>)?.Count ?? SelectedKeys.Count) > 0);
         }
 
         public TableDesign Table { get; private set; }
@@ -337,17 +339,51 @@ namespace LuminaDB.App.ViewModels
             return true;
         }
 
-        private async Task DeleteAsync()
+        internal async Task FilterFromMenuAsync(string name, string value)
         {
-            var keys = SelectedKeys.ToList();
-            if (keys.Count == 0 || Table == null) return;
-            var sql = RowSql.Delete(Table, keys);
+            if (Table == null || !Table.Columns.Any(c => c.Name == name) || !ApplyFiltersCommand.CanExecute(null)) return;
+            AddFilter();
+            var filter = Filters.Last();
+            filter.Column = name;
+            filter.Op = value == null ? "is empty (NULL)" : "=";
+            filter.Value = value;
+            _offset = 0;
+            await ReloadAsync();
+        }
+
+        internal async Task StageNullFromMenuAsync(IDictionary<string, string> key, string name)
+        {
+            var table = Table;
+            if (!CanEdit || !_owner.CanAct || key == null || table.Column(name)?.Nullable != true) return;
+            await OpenFormAsync(key, false);
+            if (Table == table && Form?.Fields.FirstOrDefault(f => f.Name == name && f.CanBeNull) is FieldEditor field)
+                field.IsNull = true;
+        }
+
+        internal async Task<string> InsertFromMenuAsync(IDictionary<string, string> key)
+        {
+            var table = Table;
+            if (!CanEdit || !_owner.CanAct || key == null) return null;
+            using (var connection = await _owner.OpenConnectionAsync())
+            {
+                var row = await RowStore.LoadRowAsync(connection, table, key);
+                if (row == null || Table != table) return null;
+                return RowSql.Insert(table, row.ToDictionary(entry => entry.Key, entry => FieldValue.Of(entry.Value), StringComparer.OrdinalIgnoreCase));
+            }
+        }
+
+        private async Task DeleteAsync(IReadOnlyList<IDictionary<string, string>> target)
+        {
+            var keys = (target ?? SelectedKeys).ToList();
+            var table = Table;
+            if (keys.Count == 0 || table == null) return;
+            var sql = RowSql.Delete(table, keys);
             var what = keys.Count == 1 ? "this row" : keys.Count + " rows";
             var choice = await _owner.AskAsync(new ChoiceSlip("DELETE", "Delete " + what + "?",
-                "From " + Table.Name + ". Undo keeps a copy, so you can take it back. Rows in other tables that point here may stop it, or go with it (ON DELETE CASCADE).",
+                "From " + table.Name + ". Undo keeps a copy, so you can take it back. Rows in other tables that point here may stop it, or go with it (ON DELETE CASCADE).",
                 alarm: true, primary: "Delete " + what, secondary: null, detail: sql));
-            if (choice != SlipChoice.Primary) return;
-            var r = await _owner.RunAsync(sql, "Deleted " + what + " from " + Table.Name);
+            if (choice != SlipChoice.Primary || Table != table || !_owner.CanAct) return;
+            var r = await _owner.RunAsync(sql, "Deleted " + what + " from " + table.Name);
             if (r != null && r.Ok)
             {
                 Form = null;
@@ -425,12 +461,18 @@ namespace LuminaDB.App.ViewModels
             }
             SaveCommand = new AsyncCommand(SaveAsync, () => !_saving);
             CancelCommand = new RelayCommand(() => _page.CloseForm());
+            CopySqlCommand = new RelayCommand(() =>
+            {
+                if (string.IsNullOrWhiteSpace(Sql)) return;
+                try { System.Windows.Clipboard.SetText(Sql); } catch (Exception) { }
+            });
             Recompute();
         }
 
         public bool IsInsert { get; }
         public string Title => IsInsert ? "New row" : "Row " + string.Join(", ", _key.Select(k => k.Key + " = " + (k.Value ?? "NULL")));
         public string Eyebrow => IsInsert ? "INSERT INTO " + _t.Name.ToUpperInvariant() : "EDIT · " + _t.Name.ToUpperInvariant();
+        public string FieldCountText => Fields.Count == 1 ? "1 column" : Fields.Count + " columns";
         public ObservableCollection<FieldEditor> Fields { get; } = new ObservableCollection<FieldEditor>();
         public string Sql { get => _sql; private set => Set(ref _sql, value); }
         public string ProblemText { get => _problemText; private set { Set(ref _problemText, value); OnPropertyChanged(nameof(HasProblems)); } }
@@ -440,6 +482,7 @@ namespace LuminaDB.App.ViewModels
         public string SaveLabel => IsInsert ? "Add row" : "Save changes";
         public ICommand SaveCommand { get; }
         public ICommand CancelCommand { get; }
+        public ICommand CopySqlCommand { get; }
 
         internal RowsPage Page => _page;
         internal string OriginalOf(string column) => _original.TryGetValue(column, out var v) ? v : null;

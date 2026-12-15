@@ -22,6 +22,9 @@ namespace LuminaDB.App.Views
         private TablesViewModel _vm;
         private RowsPage _rows;
         private ObjectEditor _def;
+        private bool _indexHidden;
+        private bool _structureSqlHidden;
+        private double _lastSqlWidth = 280;
 
         public TablesView()
         {
@@ -234,16 +237,68 @@ namespace LuminaDB.App.Views
             menu.IsOpen = true;
         }
 
-        // ------------------------------------------------------------------ responsive
+        // ------------------------------------------------------------------ responsive & panel toggles
 
-        private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+        private void OnToggleIndex(object sender, RoutedEventArgs e)
         {
-            double w = e.NewSize.Width;
-            IndexCol.Width = new GridLength(w < 980 ? 180 : 220);
+            _indexHidden = !_indexHidden;
+            ApplyResponsive(ActualWidth);
+        }
+
+        private void OnToggleStructureSql(object sender, RoutedEventArgs e)
+        {
+            if (!_structureSqlHidden && SqlCol.ActualWidth > 180) _lastSqlWidth = SqlCol.ActualWidth;
+            _structureSqlHidden = !_structureSqlHidden;
+            ApplyStructureSqlPane();
+        }
+
+        private void ApplyStructureSqlPane()
+        {
+            if (_structureSqlHidden)
+            {
+                SqlSplitCol.Width = new GridLength(0);
+                SqlCol.MinWidth = 0;
+                SqlCol.Width = new GridLength(0);
+                StructureSplitter.Visibility = Visibility.Collapsed;
+                StructureSqlPane.Visibility = Visibility.Collapsed;
+                StructureSqlToggle.Content = "Show SQL";
+            }
+            else
+            {
+                SqlSplitCol.Width = new GridLength(12);
+                SqlCol.MinWidth = 220;
+                SqlCol.Width = new GridLength(_lastSqlWidth);
+                StructureSplitter.Visibility = Visibility.Visible;
+                StructureSqlPane.Visibility = Visibility.Visible;
+                StructureSqlToggle.Content = "Hide SQL";
+            }
+        }
+
+        private void OnSizeChanged(object sender, SizeChangedEventArgs e) => ApplyResponsive(e.NewSize.Width);
+
+        private void ApplyResponsive(double w)
+        {
+            if (w <= 0) return;
+            if (_indexHidden)
+            {
+                IndexCol.Width = new GridLength(0);
+                IndexPanel.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                IndexPanel.Visibility = Visibility.Visible;
+                IndexCol.Width = new GridLength(w < 980 ? 180 : 220);
+            }
             NewTableLabel.Text = w < 980 ? "New" : "New table";   // so "More" still fits beside it
-            SqlCol.Width = new GridLength(w < 1100 ? 270 : 330);
+            SearchHost.Width = w < 1050 ? 165 : 210;
+            if (!_structureSqlHidden && SqlCol.Width.IsAbsolute && SqlCol.Width.Value > 0)
+            {
+                double maxSql = Math.Max(220, w * 0.34);
+                if (SqlCol.Width.Value > maxSql) SqlCol.Width = new GridLength(maxSql);
+            }
             DefNotesCol.Width = new GridLength(w < 1050 ? 190 : 240);
-            OpsPanel.ItemWidth = w < 1100 ? 360 : 400;
+            double sheetW = Math.Max(320, w - 44 - (_indexHidden ? 0 : IndexCol.Width.Value) - 24);
+            OpsPanel.ItemWidth = sheetW >= 720 ? Math.Min(460, Math.Floor((sheetW - 12) / 2)) : Math.Max(300, sheetW - 8);
         }
     }
 }

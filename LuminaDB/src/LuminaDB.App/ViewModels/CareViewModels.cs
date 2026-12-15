@@ -470,10 +470,11 @@ namespace LuminaDB.App.ViewModels
             _main.Toast(made.Count == 0 ? "There are no databases to back up yet." : "Backed up " + (made.Count == 1 ? made[0].Database : made.Count + " databases") + ".");
         });
 
-        private Task BackUpSelectedAsync()
+        private Task BackUpSelectedAsync() => BackUpFromMenuAsync(_selected?.Name);
+
+        internal Task BackUpFromMenuAsync(string name)
         {
-            var name = _selected?.Name;
-            if (name == null) return Task.CompletedTask;
+            if (name == null || !CanAct || !_main.Databases.Any(d => d.Name == name)) return Task.CompletedTask;
             return Busy("Backing up " + name + "…", async () =>
             {
                 var made = await _main.BackupStore.BackUpAsync(new[] { name }, "Taken by you", BackupKind.Manual);

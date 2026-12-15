@@ -109,7 +109,7 @@ namespace LuminaDB.App.ViewModels
         public ICommand SaveAttachmentCommand { get; }
         public ICommand CopyAddressCommand { get; }
 
-        /// <summary>Raised when the HTML preview must be redrawn (the view owns the WebBrowser).</summary>
+        /// <summary>Raised when the content or selected preview format changes.</summary>
         public event Action HtmlChanged;
 
         public bool HasMessages => Messages.Count > 0;
@@ -202,27 +202,8 @@ namespace LuminaDB.App.ViewModels
         public bool HasAttachments => Attachments.Count > 0;
         public string AttachmentsCaption => Attachments.Count == 0 ? "No attachments." : MainViewModel.Capitalise(MainViewModel.NumberWord(Attachments.Count)) + (Attachments.Count == 1 ? " attachment." : " attachments.");
 
-        /// <summary>The HTML to show, made inert: no scripts, no forms, no remote loads that would tell a tracker it was opened.</summary>
-        public string SafeHtml
-        {
-            get
-            {
-                if (_message == null) return null;
-                var html = HasHtml ? _message.DisplayHtml() : "<pre>" + System.Net.WebUtility.HtmlEncode(_message.TextBody ?? "") + "</pre>";
-                return Sanitize(html);
-            }
-        }
-
-        internal static string Sanitize(string html)
-        {
-            html = Regex.Replace(html, @"<script\b.*?</script\s*>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-            html = Regex.Replace(html, @"<(iframe|object|embed|form|meta|base)\b[^>]*>", "", RegexOptions.IgnoreCase);
-            html = Regex.Replace(html, @"\son\w+\s*=\s*(""[^""]*""|'[^']*'|[^\s>]+)", "", RegexOptions.IgnoreCase);
-            html = Regex.Replace(html, @"(href|src)\s*=\s*([""'])\s*javascript:[^""']*\2", "$1=\"#\"", RegexOptions.IgnoreCase);
-            const string head = "<meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\"><meta charset=\"utf-8\">" +
-                                "<style>body{font-family:Segoe UI,sans-serif;font-size:14px;color:#1c1b19;background:#fbfaf7;margin:18px;}img{max-width:100%;}</style>";
-            return "<!DOCTYPE html><html><head>" + head + "</head><body>" + html + "</body></html>";
-        }
+        public bool ShowHtmlBody => IsHtml && HasHtml;
+        public bool ShowPlainBody => IsText || (IsHtml && !HasHtml);
 
         public string Tab
         {
@@ -232,6 +213,8 @@ namespace LuminaDB.App.ViewModels
                 if (!Set(ref _tab, value ?? "html")) return;
                 foreach (var t in Tabs) t.IsSelected = t.Key == _tab;
                 OnPropertyChanged(nameof(IsHtml)); OnPropertyChanged(nameof(IsText)); OnPropertyChanged(nameof(IsSource)); OnPropertyChanged(nameof(IsFiles));
+                OnPropertyChanged(nameof(ShowHtmlBody));
+                OnPropertyChanged(nameof(ShowPlainBody));
                 HtmlChanged?.Invoke();
             }
         }
@@ -245,7 +228,7 @@ namespace LuminaDB.App.ViewModels
         {
             switch (k)
             {
-                case "html": return "As sent";
+                case "html": return "Preview";
                 case "text": return "Plain text";
                 case "source": return "Source";
                 default: return "Attachments";
@@ -271,22 +254,56 @@ namespace LuminaDB.App.ViewModels
                 }
             }
             foreach (var n in new[] { nameof(Selected), nameof(Message), nameof(HasSelection), nameof(NoSelection), nameof(Subject), nameof(FromLine), nameof(ToLine),
-                                      nameof(WhenLine), nameof(TextBody), nameof(Source), nameof(HasHtml), nameof(HasAttachments), nameof(AttachmentsCaption), nameof(SafeHtml) })
+                                      nameof(WhenLine), nameof(TextBody), nameof(Source), nameof(HasHtml), nameof(HasAttachments), nameof(AttachmentsCaption), nameof(ShowHtmlBody), nameof(ShowPlainBody) })
                 OnPropertyChanged(n);
             ListChanged();
             HtmlChanged?.Invoke();
         }
 
-        private void Delete()
+        internal void ToggleReadFromMenu(MailItem item)
         {
-            var item = _selected;
+            if (!Messages.Contains(item)) return;
+            item.IsUnread = !item.IsUnread;
+            ListChanged();
+        }
+
+        internal string FromMenu(MailItem item, bool raw)
+        {
+            if (!Messages.Contains(item)) return null;
+            var message = MimeMessage.Load(item.FilePath);
+            return raw ? message.Raw : message.TextBody ?? MailItem.StripTags(message.HtmlBody ?? "").Trim();
+        }
+
+        internal void SaveMessageFromMenu(MailItem item)
+        {
+            if (!Messages.Contains(item)) return;
+            var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "message.eml", DefaultExt = ".eml",
+                Filter = "Email message (*.eml)|*.eml", OverwritePrompt = true };
+            if (dialog.ShowDialog() != true) return;
+            // Copy the raw bytes: character encoding, MIME and attachments stay intact.
+            File.Copy(item.FilePath, dialog.FileName, overwrite: true);
+            _main.Toast("Saved " + Path.GetFileName(dialog.FileName) + ".");
+        }
+
+        internal async System.Threading.Tasks.Task DeleteFromMenuAsync(MailItem item)
+        {
+            if (!Messages.Contains(item)) return;
+            var choice = await _main.AskAsync(new ChoiceSlip("DELETE MAIL", "Delete this message?",
+                item.Subject, true, "Delete message", "Keep message", null));
+            if (choice == SlipChoice.Primary && Messages.Contains(item)) DeleteItem(item);
+        }
+
+        private void Delete() => DeleteItem(_selected);
+
+        private void DeleteItem(MailItem item)
+        {
             if (item == null) return;
             int index = Messages.IndexOf(item);
             try { MailStore.Delete(item.FilePath); }
             catch (IOException ex) { _main.Toast("Couldn't delete it: " + ex.Message); return; }
             Messages.Remove(item);
             ListChanged();
-            Open(Messages.Count == 0 ? null : Messages[Math.Min(index, Messages.Count - 1)]);
+            if (item == _selected) Open(Messages.Count == 0 ? null : Messages[Math.Min(index, Messages.Count - 1)]);
         }
 
         private async System.Threading.Tasks.Task DeleteAllAsync()

@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,17 +12,87 @@ namespace LuminaDB.App.Views
     public partial class DiagramView : UserControl
     {
         private double _dragX, _dragY;
+        private DiagramViewModel _vm;
+        private string _panelMode = "none";
 
         public DiagramView()
         {
             InitializeComponent();
-            DataContextChanged += (s, e) =>
-            {
-                if (e.NewValue is DiagramViewModel vm) vm.RenderPng = (scene, file) => DiagramDrawing.SavePng(scene, file);
-            };
+            DataContextChanged += (s, e) => Attach(e.NewValue as DiagramViewModel);
+            Unloaded += (s, e) => Attach(null);
+            Loaded += (s, e) => { if (_vm == null) Attach(DataContext as DiagramViewModel); SyncSidePanel(); };
+            SizeChanged += (s, e) => ClampSidePanel();
         }
 
         private DiagramViewModel Vm => DataContext as DiagramViewModel;
+
+        private void Attach(DiagramViewModel vm)
+        {
+            if (_vm == vm) return;
+            if (_vm != null) _vm.PropertyChanged -= OnVmPropertyChanged;
+            _vm = vm;
+            if (_vm != null)
+            {
+                _vm.RenderPng = (scene, file) => DiagramDrawing.SavePng(scene, file);
+                _vm.PropertyChanged += OnVmPropertyChanged;
+            }
+            SyncSidePanel();
+        }
+
+        private void OnVmPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(DiagramViewModel.HasSelection)
+                || e.PropertyName == nameof(DiagramViewModel.IsEditing)
+                || e.PropertyName == nameof(DiagramViewModel.IsReviewing))
+                SyncSidePanel();
+        }
+
+        private void SyncSidePanel()
+        {
+            var vm = _vm;
+            string mode = vm == null ? "none"
+                : (vm.IsEditing || vm.IsReviewing) ? "wide"
+                : vm.HasSelection ? "details"
+                : "none";
+            if (mode == _panelMode) return;
+            _panelMode = mode;
+
+            if (mode == "none")
+            {
+                SideSplitCol.Width = new GridLength(0);
+                SideCol.MinWidth = 0;
+                SideCol.Width = new GridLength(0);
+                SideSplitter.Visibility = Visibility.Collapsed;
+                SidePanel.Visibility = Visibility.Collapsed;
+            }
+            else if (mode == "wide")
+            {
+                double maxW = ActualWidth > 400 ? Math.Max(360, ActualWidth - 320) : 520;
+                double w = Math.Min(500, maxW);
+                SideSplitCol.Width = new GridLength(12);
+                SideCol.MinWidth = Math.Min(360, maxW);
+                SideCol.Width = new GridLength(w);
+                SideSplitter.Visibility = Visibility.Visible;
+                SidePanel.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                double maxW = ActualWidth > 400 ? Math.Max(280, ActualWidth - 320) : 340;
+                SideSplitCol.Width = new GridLength(12);
+                SideCol.MinWidth = Math.Min(280, maxW);
+                SideCol.Width = new GridLength(Math.Min(340, maxW));
+                SideSplitter.Visibility = Visibility.Visible;
+                SidePanel.Visibility = Visibility.Visible;
+            }
+        }
+
+        private void ClampSidePanel()
+        {
+            if (_panelMode == "none" || ActualWidth <= 400) return;
+            double maxW = Math.Max(280, ActualWidth - 320);
+            if (SideCol.MinWidth > maxW) SideCol.MinWidth = maxW;
+            if (SideCol.Width.IsAbsolute && SideCol.Width.Value > maxW) SideCol.Width = new GridLength(maxW);
+        }
 
         private void OnCardDragStarted(object sender, DragStartedEventArgs e)
         {
@@ -80,6 +151,8 @@ namespace LuminaDB.App.Views
             Vm.ViewLeft = Scroller.HorizontalOffset / Vm.Zoom;
             Vm.ViewTop = Scroller.VerticalOffset / Vm.Zoom;
         }
+
+        internal void FitFromMenu() => OnFit(this, new RoutedEventArgs());
 
         private void OnFit(object sender, RoutedEventArgs e)
         {

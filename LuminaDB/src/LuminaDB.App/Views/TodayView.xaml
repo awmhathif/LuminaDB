@@ -1,6 +1,6 @@
 <UserControl x:Class="LuminaDB.App.Views.TodayView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lm="clr-namespace:LuminaDB.App.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:LuminaDB.App.Controls"
              xmlns:core="clr-namespace:LuminaDB.Core;assembly=LuminaDB.Core"
              xmlns:vm="clr-namespace:LuminaDB.App.ViewModels">
@@ -36,6 +36,11 @@
             <StackPanel Margin="0,0,26,0">
                 <TextBlock Style="{StaticResource Eyebrow}" Text="YOUR DATABASES"/>
                 <TextBlock Style="{StaticResource H2}" Text="{Binding DatabasesHeading}"/>
+                <WrapPanel Margin="0,0,0,8">
+                    <Button Style="{StaticResource ToolButton}" Command="{Binding DataContext.NearbyShareCommand, RelativeSource={RelativeSource AncestorType=Window}}" Content="Nearby Share" Margin="0,0,8,4"/>
+                    <Button Style="{StaticResource ToolPrimary}" Command="{Binding ShowUpdateCommand}" Content="{Binding UpdateBadge}"
+                            Visibility="{Binding UpdateAvailable, Converter={StaticResource Vis}}" Margin="0,0,0,4"/>
+                </WrapPanel>
 
                 <Border Background="{DynamicResource Paper3}" BorderBrush="{DynamicResource Rule}" BorderThickness="1"
                         Visibility="{Binding HasDatabases, Converter={StaticResource Vis}}">
@@ -56,7 +61,7 @@
                                 <TextBlock Grid.Column="4" Style="{StaticResource Th}" Text="CHANGED"/>
                             </Grid>
                         </Border>
-                        <ItemsControl ItemsSource="{Binding Databases}" Focusable="False">
+                        <ItemsControl lm:LedgerMenu.Kind="today-db" ItemsSource="{Binding Databases}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type core:DatabaseSummary}">
                                     <Button Style="{StaticResource RowButton}" Height="30"
@@ -101,7 +106,7 @@
                 </WrapPanel>
 
                 <TextBlock Style="{StaticResource Eyebrow}" Text="CONNECT FROM PHP / JAVA / PYTHON" Margin="0,34,0,6"/>
-                <Border Background="{DynamicResource Paper3}" BorderBrush="{DynamicResource Rule}" BorderThickness="1" Padding="16,12" MaxWidth="460" HorizontalAlignment="Left">
+                <Border lm:LedgerMenu.Kind="today-connect" Background="{DynamicResource Paper3}" BorderBrush="{DynamicResource Rule}" BorderThickness="1" Padding="16,12" MaxWidth="460" HorizontalAlignment="Left">
                     <Grid>
                         <StackPanel>
                             <TextBlock Style="{StaticResource Kv}"><Run Text="host     " Foreground="{DynamicResource Ink3}"/><Run Text="{Binding ConnectionHost, Mode=OneWay}"/></TextBlock>
@@ -212,7 +217,7 @@
                         <StackPanel>
                             <TextBlock Style="{StaticResource Note}" FontSize="13.5" Text="Nothing yet." Margin="2,0,0,8"
                                        Visibility="{Binding Receipts.Count, Converter={StaticResource NotVis}}"/>
-                            <ItemsControl ItemsSource="{Binding Receipts}" Focusable="False">
+                            <ItemsControl lm:LedgerMenu.Kind="today-receipt" ItemsSource="{Binding Receipts}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:ReceiptSlip}">
                                         <StackPanel Margin="0,0,0,12">

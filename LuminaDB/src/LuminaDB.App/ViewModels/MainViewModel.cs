@@ -343,6 +343,7 @@ namespace LuminaDB.App.ViewModels
         public async Task ShutdownAsync()
         {
             _closing = true;
+            StopUpdateChecks();
             CommandManager.InvalidateRequerySuggested();
             _activityTimer.Stop();
             _refreshTimer.Stop();
@@ -533,12 +534,14 @@ namespace LuminaDB.App.ViewModels
                 OnPropertyChanged(nameof(HasSlip));
                 // a question that is replaced or closed without an answer counts as "cancel"
                 if (old is ChoiceSlip q) q.Resolve(SlipChoice.Cancel);
+                if (old is TextSlip text) text.Resolve(null);
             }
         }
         public bool HasSlip => _slip != null;
         public void CloseSlip()
         {
             if (_slip is ChoiceSlip q) q.Resolve(SlipChoice.Cancel);
+            else if (_slip is TextSlip text) text.Resolve(null);
             else Slip = null;
         }
 
@@ -559,6 +562,37 @@ namespace LuminaDB.App.ViewModels
 
         /// <summary>The Notebook changed data or schema: keep Today's numbers honest.</summary>
         /// <summary>Shows a database on Notebook, Tables or Diagram, with that database picked.</summary>
+        internal bool CanStageDropFromMenu(string name) => IsRunning && !HasSlip && Notebook != null &&
+            Notebook.NewSheetCommand.CanExecute(null) && Databases.Any(d => d.Name == name) &&
+            !new[] { "mysql", "information_schema", "performance_schema", "sys" }.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+        internal void StageDropDatabaseFromMenu(string name)
+        {
+            if (!CanStageDropFromMenu(name)) return;
+            Select("notebook");
+            Notebook.DraftSqlFromMenu("-- Review before running. This deletes the database and its tables." +
+                Environment.NewLine + "DROP DATABASE " + LuminaDB.Core.Tables.DdlBuilder.Q(name) + ";");
+        }
+
+        internal Task BackUpFromMenuAsync(string database) => Backups.BackUpFromMenuAsync(database);
+
+        internal Task ExportDatabaseFromMenuAsync(string database)
+        {
+            if (!IsRunning || !Databases.Any(d => d.Name == database)) return Task.CompletedTask;
+            Select("import");
+            Import.Page = "export";
+            Import.ExportDatabase = database;
+            Import.ExportTable = ImportViewModel.WholeDatabase;
+            return Task.CompletedTask;
+        }
+
+        internal async Task OpenTableFromMenuAsync(string database, string table)
+        {
+            if (!IsRunning || string.IsNullOrEmpty(database)) return;
+            Select("tables");
+            await Tables.OpenTableAsync(database, table);
+        }
+
         public async Task OpenDatabaseOnAsync(string page, string db)
         {
             if (!IsRunning || string.IsNullOrEmpty(db)) return;

@@ -1,0 +1,36 @@
+<Window x:Class="LuminaDB.App.Views.UpdateWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="LuminaDB updates" Width="650" Height="560" MinWidth="385" MinHeight="445"
+ WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+ Background="{DynamicResource Paper3}" Foreground="{DynamicResource Ink}">
+ <DockPanel Margin="20,16" Background="{DynamicResource Paper3}">
+  <StackPanel DockPanel.Dock="Top">
+   <TextBlock Style="{StaticResource Eyebrow}" Text="LUMINA / SOFTWARE UPDATE"/>
+   <TextBlock x:Name="Headline" Style="{StaticResource H2}"/>
+   <TextBlock x:Name="Details" Style="{StaticResource Note}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+  </StackPanel>
+  <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+   <StackPanel>
+    <ProgressBar x:Name="DownloadProgress" Minimum="0" Maximum="100" Height="5" Visibility="Collapsed" Margin="0,0,0,7"
+      AutomationProperties.Name="Installer download progress"/>
+    <TextBlock x:Name="StateLine" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,0,0,9" AutomationProperties.LiveSetting="Polite"/>
+    <WrapPanel>
+     <Button x:Name="DownloadButton" Style="{StaticResource ToolPrimary}" Content="Download verified installer" Click="Download" Margin="0,0,6,6"/>
+     <Button x:Name="InstallButton" Style="{StaticResource ToolPrimary}" Content="Open installer…" Click="Install" Margin="0,0,6,6" Visibility="Collapsed"/>
+     <Button Style="{StaticResource ToolButton}" Content="Open release page" Click="OpenRelease" Margin="0,0,6,6"/>
+     <Button x:Name="SkipButton" Style="{StaticResource ToolButton}" Content="Skip this version" Click="Skip" Margin="0,0,6,6"/>
+     <Button x:Name="CloseButton" Style="{StaticResource ToolButton}" Content="Close" Click="ClosePanel" Margin="0,0,0,6"/>
+    </WrapPanel>
+   </StackPanel>
+  </Border>
+  <Border BorderBrush="{DynamicResource Rule}" BorderThickness="1" Padding="12,8" Margin="0,0,0,12">
+   <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Eyebrow}" Text="RELEASE NOTES" Margin="0,0,0,6"/>
+    <TextBox x:Name="Notes" Background="{DynamicResource Paper3}" Foreground="{DynamicResource Ink}" FontSize="14"
+      Padding="0" BorderThickness="0" TextWrapping="Wrap" IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+      AutomationProperties.Name="Release notes"/>
+   </DockPanel>
+  </Border>
+ </DockPanel>
+</Window>

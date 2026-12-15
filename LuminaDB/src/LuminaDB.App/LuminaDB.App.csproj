@@ -17,8 +17,12 @@
     <Authors>IzyaanTech</Authors>
     <Copyright>Copyright (c) 2026 IzyaanTech</Copyright>
     <Description>Local MariaDB + PHP workbench that prevents the usual errors</Description>
-    <Version>1.0.0</Version>
+    <Version>1.1.1</Version>
   </PropertyGroup>
+  <ItemGroup Condition="'$(LuminaUpdatePublicModulus)' != '' And '$(LuminaUpdatePublicExponent)' != ''">
+    <AssemblyMetadata Include="LuminaUpdatePublicModulus" Value="$(LuminaUpdatePublicModulus)" />
+    <AssemblyMetadata Include="LuminaUpdatePublicExponent" Value="$(LuminaUpdatePublicExponent)" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <PackageReference Include="AvalonEdit" Version="6.3.0.90" />
@@ -26,6 +30,7 @@
   <ItemGroup>
     <ProjectReference Include="..\LuminaDB.Core\LuminaDB.Core.csproj" />
     <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Net.Http" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Fonts\*.ttf" />

@@ -445,6 +445,12 @@ namespace LuminaDB.App.ViewModels
             return choice == SlipChoice.Primary;
         }
 
+        internal Task OpenOperationsFromMenuAsync(IndexEntry entry) => CanAct && entry != null
+            ? OpenAsync(entry, "operations") : Task.CompletedTask;
+
+        internal Task OpenStructureFromMenuAsync(IndexEntry entry) => CanAct && entry != null
+            ? OpenAsync(entry, "structure") : Task.CompletedTask;
+
         private async Task OpenAsync(IndexEntry e, string page)
         {
             if (e == null || !_main.IsRunning) return;

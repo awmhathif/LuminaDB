@@ -106,6 +106,7 @@ namespace LuminaDB.App
             _vm.OpenOnStart = e.Args.FirstOrDefault(a => System.IO.File.Exists(a) && LuminaDB.App.ViewModels.ImportViewModel.CanOpen(a));
             var window = new MainWindow { DataContext = _vm };
             MainWindow = window;
+            _vm.StartUpdateChecks();
             window.Loaded += (s, a) => TellAboutLastCrash();
             // Dev/test only: LUMINA_TEST_ERROR=1 (with LUMINA_OFFSCREEN=1) throws once the window is up, to check the error box.
             if (Offscreen && Environment.GetEnvironmentVariable("LUMINA_TEST_ERROR") == "1")
@@ -130,6 +131,17 @@ namespace LuminaDB.App
                 return;
             }
             if (minimized && !Offscreen) window.WindowState = WindowState.Minimized;
+            if (LuminaDB.Core.Admin.WelcomeTour.ShouldOffer(_vm.AppSettings.OnboardingSeen, Offscreen,
+                !string.IsNullOrEmpty(_vm.OpenOnStart), e.Args))
+            {
+                EventHandler firstFrame = null;
+                firstFrame = (s, a) =>
+                {
+                    window.ContentRendered -= firstFrame;
+                    Dispatcher.BeginInvoke(new Action(() => _vm.ShowWelcomeTour(true)), DispatcherPriority.ApplicationIdle);
+                };
+                window.ContentRendered += firstFrame;
+            }
             window.Show();
         }
 
@@ -178,6 +190,7 @@ namespace LuminaDB.App
 
         protected override void OnExit(ExitEventArgs e)
         {
+            _vm?.StopUpdateChecks();
             _quitWait?.Unregister(null);
             _quitSignal?.Dispose();
             _showWait?.Unregister(null);
