@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://sourceforge.net/projects/lumina-db/files/latest/download"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/awmhathif/LuminaDB/releases/latest/download/LuminaDB-Setup.exe"><b>Download for Windows</b></a> ·
   <a href="https://sourceforge.net/projects/lumina-db/">SourceForge</a> ·
   <a href="https://github.com/awmhathif/LuminaDB/releases">Releases</a> ·
   <a href="https://github.com/awmhathif/LuminaDB/issues">Report a problem</a>
